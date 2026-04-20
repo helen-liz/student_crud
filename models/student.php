@@ -13,57 +13,50 @@ class Student {
     }
 
     public function create() {
-        $query = "INSERT INTO {$this->table} (name, email, course)
-                  VALUES (:name, :email, :course)";
-        $stmt = $this->conn->prepare($query);
-
-        $stmt->bindParam(':name', $this->name);
-        $stmt->bindParam(':email', $this->email);
-        $stmt->bindParam(':course', $this->course);
-
-        return $stmt->execute();
+        $stmt = $this->conn->prepare(
+            "INSERT INTO {$this->table} (name,email,course) VALUES (:name,:email,:course)"
+        );
+        return $stmt->execute([
+            ':name'=>$this->name,
+            ':email'=>$this->email,
+            ':course'=>$this->course
+        ]);
     }
 
-    public function read() {
-        return $this->conn->query("SELECT * FROM {$this->table}");
+    public function readPaginated($start, $limit) {
+        return $this->conn->query("SELECT * FROM {$this->table} LIMIT $start,$limit");
     }
 
     public function search($keyword) {
-        $query = "SELECT * FROM {$this->table}
-                  WHERE name LIKE :k OR email LIKE :k OR course LIKE :k";
-        $stmt = $this->conn->prepare($query);
-        $keyword = "%{$keyword}%";
-        $stmt->bindParam(':k', $keyword);
+        $stmt = $this->conn->prepare(
+            "SELECT * FROM {$this->table} WHERE name LIKE :k OR email LIKE :k OR course LIKE :k"
+        );
+        $k="%$keyword%";
+        $stmt->bindParam(':k',$k);
         $stmt->execute();
         return $stmt;
     }
 
     public function getOne() {
-        $stmt = $this->conn->prepare(
-            "SELECT * FROM {$this->table} WHERE id=? LIMIT 1"
-        );
+        $stmt = $this->conn->prepare("SELECT * FROM {$this->table} WHERE id=?");
         $stmt->execute([$this->id]);
         return $stmt->fetch(PDO::FETCH_ASSOC);
     }
 
     public function update() {
-        $query = "UPDATE {$this->table}
-                  SET name=:name, email=:email, course=:course
-                  WHERE id=:id";
-        $stmt = $this->conn->prepare($query);
-
-        $stmt->bindParam(':name', $this->name);
-        $stmt->bindParam(':email', $this->email);
-        $stmt->bindParam(':course', $this->course);
-        $stmt->bindParam(':id', $this->id);
-
-        return $stmt->execute();
+        $stmt = $this->conn->prepare(
+            "UPDATE {$this->table} SET name=:name,email=:email,course=:course WHERE id=:id"
+        );
+        return $stmt->execute([
+            ':name'=>$this->name,
+            ':email'=>$this->email,
+            ':course'=>$this->course,
+            ':id'=>$this->id
+        ]);
     }
 
     public function delete() {
-        $stmt = $this->conn->prepare(
-            "DELETE FROM {$this->table} WHERE id=?"
-        );
+        $stmt = $this->conn->prepare("DELETE FROM {$this->table} WHERE id=?");
         return $stmt->execute([$this->id]);
     }
 }
